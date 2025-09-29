@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Log Visitor</title>
+</head>
+<body>
+  <h2>Website Log Visitor</h2>
+  <p>Setiap kali halaman ini dibuka, data kamu otomatis dicatat ke Google Sheet.</p>
+
+  <script>
+    async function logVisit() {
+      try {
+        // 1. ambil IP publik dari ipify
+        let ip = "";
+        try {
+          const res = await fetch("https://api.ipify.org?format=json");
+          const j = await res.json();
+          ip = j.ip || "";
+        } catch (e) {
+          console.warn("Gagal ambil IP:", e);
+        }
+
+        // 2. siapkan data pengunjung
+        const payload = {
+          ip: ip,
+          userAgent: navigator.userAgent,
+          page: location.href,
+          resolution: screen.width + "x" + screen.height,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          extra: { language: navigator.language }
+        };
+
+        // 3. kirim ke Google Apps Script Web App
+        const webhookUrl = "https://script.google.com/macros/s/AKfycbwQ_PuU3vvR1BAV5Zfg2BolSpZ4NSlm6Qbjd3s0f7LigEiw0vLpipbCPaKXY4pSQnW8/exec"; // ganti dengan URL hasil deploy
+        const resp = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await resp.json();
+        console.log("Hasil kirim:", result);
+      } catch (err) {
+        console.error("Error logVisit:", err);
+      }
+    }
+
+    // jalankan otomatis saat halaman dibuka
+    logVisit();
+  </script>
+</body>
+</html>
