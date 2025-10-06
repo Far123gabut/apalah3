@@ -3,51 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <title>Log Visitor</title>
+  <script>
+(async function(){
+  // CONFIG: ganti dengan URL web app Apps Script mu
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbznhz6OiePRxa3MPRKH-UpWm4yZr8wQZD6vYntoP7Yl0SR55nZ4iNm7Syr_s9zFJrW8/exec'; // <-- ganti
+  const SECRET_TOKEN = 'farismahrahasia'; // harus sama dengan yang di Apps Script
+
+  // Ambil IP publik dari service gratis
+  async function getPublicIP(){
+    try {
+      const r = await fetch('https://api.ipify.org?format=json');
+      if (!r.ok) throw new Error('ip fetch failed');
+      const j = await r.json();
+      return j.ip;
+    } catch (e) {
+      // fallback kosong
+      return '';
+    }
+  }
+
+  // Dapatkan waktu & tanggal client (bisa kirim locale/ISO)
+  const now = new Date();
+  const clientDate = now.toLocaleDateString(); // format lokal
+  const clientTime = now.toLocaleTimeString(); // format lokal
+  const clientISO = now.toISOString();
+
+  // Ambil ip & userAgent
+  const ip = await getPublicIP();
+  const userAgent = navigator.userAgent || '';
+  const url = window.location.href;
+
+  // payload
+  const payload = {
+    token: SECRET_TOKEN,
+    clientDate: clientDate,
+    clientTime: clientTime,
+    clientISO: clientISO,
+    ip: ip,
+    userAgent: userAgent,
+    url: url,
+    extra: '' // pakai kalau mau transaksi id user, session, dsb
+  };
+
+  // Kirim ke Apps Script
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'cors',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+    const j = await res.json();
+    // console.log('log result', j);
+  } catch (err) {
+    // kalau gagal, bisa retry atau simpan di localStorage
+    // console.error('kirim log gagal', err);
+  }
+})();
+</script>
+
 </head>
 <body>
   <h2>Website Log Visitor</h2>
   <p>Setiap kali halaman ini dibuka, data kamu otomatis dicatat ke Google Sheet.</p>
-
-  <script>
-    async function logVisit() {
-      try {
-        // 1. ambil IP publik dari ipify
-        let ip = "";
-        try {
-          const res = await fetch("https://api.ipify.org?format=json");
-          const j = await res.json();
-          ip = j.ip || "";
-        } catch (e) {
-          console.warn("Gagal ambil IP:", e);
-        }
-
-        // 2. siapkan data pengunjung
-        const payload = {
-          ip: ip,
-          userAgent: navigator.userAgent,
-          page: location.href,
-          resolution: screen.width + "x" + screen.height,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          extra: { language: navigator.language }
-        };
-
-        // 3. kirim ke Google Apps Script Web App
-        const webhookUrl = "https://script.google.com/macros/s/AKfycbwQ_PuU3vvR1BAV5Zfg2BolSpZ4NSlm6Qbjd3s0f7LigEiw0vLpipbCPaKXY4pSQnW8/exec"; // ganti dengan URL hasil deploy
-        const resp = await fetch(webhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-
-        const result = await resp.json();
-        console.log("Hasil kirim:", result);
-      } catch (err) {
-        console.error("Error logVisit:", err);
-      }
-    }
-
-    // jalankan otomatis saat halaman dibuka
-    logVisit();
-  </script>
 </body>
 </html>
